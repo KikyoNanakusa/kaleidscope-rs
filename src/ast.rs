@@ -1,6 +1,11 @@
 use crate::token::OperatorKind;
 
 #[derive(PartialEq, Debug)]
+pub struct Program {
+    pub top_level_exprs: Vec<TopLevelExpr>,
+}
+
+#[derive(PartialEq, Debug)]
 pub enum TopLevelExpr {
     Definition(Function),
     External(Prototype),

@@ -1,5 +1,5 @@
 use crate::{
-    ast::{BinaryExpr, CallExpr, Expr, Function, Prototype, TopLevelExpr},
+    ast::{BinaryExpr, CallExpr, Expr, Function, Program, Prototype, TopLevelExpr},
     token::{OperatorKind, Token, TokenKind},
 };
 
@@ -28,11 +28,11 @@ impl Parser {
         }
     }
 
-    pub fn parse(&mut self) -> Result<Vec<TopLevelExpr>, String> {
+    pub fn parse(&mut self) -> Result<Program, String> {
         let mut top_level_exprs = Vec::new();
         loop {
             if self.cursor >= self.tokens.len() {
-                return Ok(top_level_exprs);
+                return Ok(Program { top_level_exprs });
             }
 
             let top_level_expr = self.parse_top_level_expr()?;
@@ -41,7 +41,7 @@ impl Parser {
             }
             top_level_exprs.push(top_level_expr);
         }
-        Ok(top_level_exprs)
+        Ok(Program { top_level_exprs })
     }
 
     /// Consume the next token and return it
@@ -200,12 +200,17 @@ impl Parser {
                 }
                 TokenKind::RParen => {
                     self.expect_token(TokenKind::RParen)?;
-                    return Ok(Prototype { name: function_name, args });
+                    return Ok(Prototype {
+                        name: function_name,
+                        args,
+                    });
                 }
                 _ => {
                     return Err(format!(
                         "Expected ',' or ')' after argument, got {:?} at line {} column {}",
-                        self.peek_token()?.kind, self.peek_token()?.line, self.peek_token()?.column
+                        self.peek_token()?.kind,
+                        self.peek_token()?.line,
+                        self.peek_token()?.column
                     ));
                 }
             }
@@ -297,7 +302,7 @@ mod tests {
     use super::*;
     use crate::lexer::Lexer;
 
-    fn parse_input(input: &str) -> Result<Vec<TopLevelExpr>, String> {
+    fn parse_input(input: &str) -> Result<Program, String> {
         let mut lexer = Lexer::new(input.to_string());
         let tokens = lexer.tokenize();
         let mut parser = Parser::new(tokens);
@@ -307,13 +312,16 @@ mod tests {
     #[test]
     fn parse_empty_returns_empty() {
         let result = parse_input("").expect("parse failed");
-        assert!(result.is_empty());
+        assert!(result.top_level_exprs.is_empty());
     }
 
     #[test]
     fn parse_semicolons() {
         let result = parse_input(";;").expect("parse failed");
-        assert_eq!(result, vec![TopLevelExpr::Semicolon, TopLevelExpr::Semicolon]);
+        assert_eq!(
+            result,
+            Program { top_level_exprs: vec![TopLevelExpr::Semicolon, TopLevelExpr::Semicolon] }
+        );
     }
 
     #[test]
@@ -321,7 +329,7 @@ mod tests {
         let result = parse_input("def add(a, b) a + b").expect("parse failed");
         assert_eq!(
             result,
-            vec![TopLevelExpr::Definition(Function {
+            Program { top_level_exprs: vec![TopLevelExpr::Definition(Function {
                 prototype: Prototype {
                     name: "add".to_string(),
                     args: vec!["a".to_string(), "b".to_string()],
@@ -331,7 +339,7 @@ mod tests {
                     lhs: Box::new(Expr::Variable("a".to_string())),
                     rhs: Box::new(Expr::Variable("b".to_string())),
                 }),
-            })]
+            })]}
         );
     }
 
@@ -340,7 +348,7 @@ mod tests {
         let result = parse_input("foo(1, 2+3)").expect("parse failed");
         assert_eq!(
             result,
-            vec![TopLevelExpr::Expr(Expr::Call(CallExpr {
+            Program { top_level_exprs: vec![TopLevelExpr::Expr(Expr::Call(CallExpr {
                 callee: "foo".to_string(),
                 args: vec![
                     Expr::Number(1.0),
@@ -350,7 +358,7 @@ mod tests {
                         rhs: Box::new(Expr::Number(3.0)),
                     }),
                 ],
-            }))]
+            }))]}
         );
     }
 
@@ -359,7 +367,7 @@ mod tests {
         let result = parse_input("1 + 2 * 3").expect("parse failed");
         assert_eq!(
             result,
-            vec![TopLevelExpr::Expr(Expr::Binary(BinaryExpr {
+            Program { top_level_exprs: vec![TopLevelExpr::Expr(Expr::Binary(BinaryExpr {
                 operator: OperatorKind::Add,
                 lhs: Box::new(Expr::Number(1.0)),
                 rhs: Box::new(Expr::Binary(BinaryExpr {
@@ -367,7 +375,7 @@ mod tests {
                     lhs: Box::new(Expr::Number(2.0)),
                     rhs: Box::new(Expr::Number(3.0)),
                 })),
-            }))]
+            }))]} 
         );
     }
 }
