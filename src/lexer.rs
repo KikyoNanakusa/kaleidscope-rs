@@ -33,7 +33,7 @@ impl Lexer {
             tokens.push(token);
         }
 
-        if tokens.last().unwrap().kind != TokenKind::Eof {
+        if tokens.last().is_none() || tokens.last().unwrap().kind != TokenKind::Eof {
             tokens.push(Token {
                 kind: TokenKind::Eof,
                 line: self.line,
@@ -211,6 +211,7 @@ mod tests {
                 TokenKind::Identifier("a".to_string()),
                 TokenKind::Operator("+".to_string()),
                 TokenKind::Identifier("b".to_string()),
+                TokenKind::Eof,
             ]
         );
     }

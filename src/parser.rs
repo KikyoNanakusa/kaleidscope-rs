@@ -180,25 +180,34 @@ impl Parser {
         let function_name = self.expect_identifier()?;
         self.expect_token(TokenKind::LParen)?;
         let mut args = Vec::new();
+
+        // Identifier '(' ')' - Zero Arguments Prototype
+        if self.peek_token()?.kind == TokenKind::RParen {
+            self.expect_token(TokenKind::RParen)?;
+            return Ok(Prototype {
+                name: function_name,
+                args,
+            });
+        }
+
+        args.push(self.expect_identifier()?);
+
         loop {
-            if self.peek_token()?.kind == TokenKind::RParen {
-                self.expect_token(TokenKind::RParen)?;
-                return Ok(Prototype {
-                    name: function_name,
-                    args,
-                });
-            }
-            let arg = self.expect_identifier()?;
-            args.push(arg);
-            if self.peek_token()?.kind == TokenKind::Comma {
-                self.expect_token(TokenKind::Comma)?;
-            } else {
-                return Err(format!(
-                    "Expected ',' or ')' after argument, got {:?} at line {} column {}",
-                    self.peek_token()?,
-                    self.peek_token()?.line,
-                    self.peek_token()?.column
-                ));
+            match self.peek_token()?.kind {
+                TokenKind::Comma => {
+                    self.expect_token(TokenKind::Comma)?;
+                    args.push(self.expect_identifier()?);
+                }
+                TokenKind::RParen => {
+                    self.expect_token(TokenKind::RParen)?;
+                    return Ok(Prototype { name: function_name, args });
+                }
+                _ => {
+                    return Err(format!(
+                        "Expected ',' or ')' after argument, got {:?} at line {} column {}",
+                        self.peek_token()?.kind, self.peek_token()?.line, self.peek_token()?.column
+                    ));
+                }
             }
         }
     }
@@ -280,5 +289,85 @@ impl Parser {
             ));
         }
         Ok(self.tokens[self.cursor].clone())
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::lexer::Lexer;
+
+    fn parse_input(input: &str) -> Result<Vec<TopLevelExpr>, String> {
+        let mut lexer = Lexer::new(input.to_string());
+        let tokens = lexer.tokenize();
+        let mut parser = Parser::new(tokens);
+        parser.parse()
+    }
+
+    #[test]
+    fn parse_empty_returns_empty() {
+        let result = parse_input("").expect("parse failed");
+        assert!(result.is_empty());
+    }
+
+    #[test]
+    fn parse_semicolons() {
+        let result = parse_input(";;").expect("parse failed");
+        assert_eq!(result, vec![TopLevelExpr::Semicolon, TopLevelExpr::Semicolon]);
+    }
+
+    #[test]
+    fn parse_definition_expr() {
+        let result = parse_input("def add(a, b) a + b").expect("parse failed");
+        assert_eq!(
+            result,
+            vec![TopLevelExpr::Definition(Function {
+                prototype: Prototype {
+                    name: "add".to_string(),
+                    args: vec!["a".to_string(), "b".to_string()],
+                },
+                body: Expr::Binary(BinaryExpr {
+                    operator: OperatorKind::Add,
+                    lhs: Box::new(Expr::Variable("a".to_string())),
+                    rhs: Box::new(Expr::Variable("b".to_string())),
+                }),
+            })]
+        );
+    }
+
+    #[test]
+    fn parse_call_with_args() {
+        let result = parse_input("foo(1, 2+3)").expect("parse failed");
+        assert_eq!(
+            result,
+            vec![TopLevelExpr::Expr(Expr::Call(CallExpr {
+                callee: "foo".to_string(),
+                args: vec![
+                    Expr::Number(1.0),
+                    Expr::Binary(BinaryExpr {
+                        operator: OperatorKind::Add,
+                        lhs: Box::new(Expr::Number(2.0)),
+                        rhs: Box::new(Expr::Number(3.0)),
+                    }),
+                ],
+            }))]
+        );
+    }
+
+    #[test]
+    fn parse_operator_precedence() {
+        let result = parse_input("1 + 2 * 3").expect("parse failed");
+        assert_eq!(
+            result,
+            vec![TopLevelExpr::Expr(Expr::Binary(BinaryExpr {
+                operator: OperatorKind::Add,
+                lhs: Box::new(Expr::Number(1.0)),
+                rhs: Box::new(Expr::Binary(BinaryExpr {
+                    operator: OperatorKind::Mul,
+                    lhs: Box::new(Expr::Number(2.0)),
+                    rhs: Box::new(Expr::Number(3.0)),
+                })),
+            }))]
+        );
     }
 }
