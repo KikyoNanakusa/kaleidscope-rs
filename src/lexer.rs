@@ -1,23 +1,23 @@
 use crate::token::{Token, TokenKind};
 
 pub struct Lexer {
-    input: String, 
-    input_chars: Vec<char>, 
-    cursor: usize, 
-    current_char: char, 
-    line: usize, 
-    column: usize, 
+    input: String,
+    input_chars: Vec<char>,
+    cursor: usize,
+    current_char: char,
+    line: usize,
+    column: usize,
 }
 
 impl Lexer {
     pub fn new(input: String) -> Self {
         let mut lexer = Lexer {
-            input: input.clone(), 
-            input_chars: input.chars().collect(), 
-            cursor: 0, 
-            current_char: '\0', 
-            line: 1, 
-            column: 0, 
+            input: input.clone(),
+            input_chars: input.chars().collect(),
+            cursor: 0,
+            current_char: '\0',
+            line: 1,
+            column: 0,
         };
         lexer.read_next_char();
         lexer
@@ -31,6 +31,14 @@ impl Lexer {
                 break;
             }
             tokens.push(token);
+        }
+
+        if tokens.last().unwrap().kind != TokenKind::Eof {
+            tokens.push(Token {
+                kind: TokenKind::Eof,
+                line: self.line,
+                column: self.column,
+            });
         }
         tokens
     }
@@ -145,7 +153,9 @@ impl Lexer {
             self.cursor - 1
         };
         let number = self.input_chars[start..end].iter().collect::<String>();
-        self.make_token(TokenKind::Number(number.parse::<f64>().expect("Invalid number")))
+        self.make_token(TokenKind::Number(
+            number.parse::<f64>().expect("Invalid number"),
+        ))
     }
 
     fn peek_char(&self) -> char {
@@ -188,17 +198,20 @@ mod tests {
         let mut lexer = Lexer::new(input.to_string());
         let tokens = lexer.tokenize();
         let kinds: Vec<TokenKind> = tokens.into_iter().map(|token| token.kind).collect();
-        assert_eq!(kinds, vec![
-            TokenKind::Def,
-            TokenKind::Identifier("add".to_string()),
-            TokenKind::LParen,
-            TokenKind::Identifier("a".to_string()),
-            TokenKind::Comma,
-            TokenKind::Identifier("b".to_string()),
-            TokenKind::RParen,
-            TokenKind::Identifier("a".to_string()),
-            TokenKind::Operator("+".to_string()),
-            TokenKind::Identifier("b".to_string()),
-        ]);
+        assert_eq!(
+            kinds,
+            vec![
+                TokenKind::Def,
+                TokenKind::Identifier("add".to_string()),
+                TokenKind::LParen,
+                TokenKind::Identifier("a".to_string()),
+                TokenKind::Comma,
+                TokenKind::Identifier("b".to_string()),
+                TokenKind::RParen,
+                TokenKind::Identifier("a".to_string()),
+                TokenKind::Operator("+".to_string()),
+                TokenKind::Identifier("b".to_string()),
+            ]
+        );
     }
 }

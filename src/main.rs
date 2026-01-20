@@ -2,8 +2,10 @@ use std::fs::File;
 
 use crate::lexer::Lexer;
 
-mod token;
+mod ast;
 mod lexer;
+mod parser;
+mod token;
 
 fn main() {
     let args: Vec<String> = std::env::args().collect();
