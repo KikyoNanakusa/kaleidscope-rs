@@ -1,6 +1,10 @@
 use std::fs::File;
 
-use crate::lexer::Lexer;
+use crate::{
+    codegen::ModuleGen,
+    lexer::Lexer,
+    parser::Parser,
+};
 
 mod ast;
 mod codegen;
@@ -18,9 +22,15 @@ fn main() {
     let contents = read_file(path).expect("Failed to read file");
     let mut lexer = Lexer::new(contents);
     let tokens = lexer.tokenize();
-    for token in tokens {
-        println!("{:?}", token);
-    }
+
+    let mut parser = Parser::new(tokens);
+    let program = parser.parse().expect("Failed to parse");
+
+    let mut module_gen = ModuleGen::new();
+    let code = module_gen
+        .generate(&program)
+        .expect("Failed to generate code");
+    println!("{}", code);
 }
 
 fn read_file(path: &str) -> Result<String, std::io::Error> {

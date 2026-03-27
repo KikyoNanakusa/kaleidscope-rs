@@ -3,9 +3,8 @@ use crate::{
     token::OperatorKind,
 };
 
+#[derive(Debug, PartialEq)]
 pub struct CodeGenError(pub String);
-
-type CodeGenResult<T> = Result<T, CodeGenError>;
 
 enum Operand {
     Value(f64), // TODO: Add more types
@@ -130,7 +129,7 @@ impl ModuleGen {
             .join(", ");
         let result_register = self.next_counter().to_string();
         self.lines.push(format!(
-            "%{} = call double @{} ({})",
+            "%calltmp{} = call double @{} ({})",
             result_register, call_expr.callee, args
         ));
         Ok(Operand::Register(result_register))
@@ -145,19 +144,19 @@ impl ModuleGen {
         let mut result_register = self.next_counter().to_string();
         match expr.operator {
             OperatorKind::Add => self.lines.push(format!(
-                "%{} = fadd double {}, {}",
+                "%addtmp{} = fadd double {}, {}",
                 result_register, lhs, rhs
             )),
             OperatorKind::Sub => self.lines.push(format!(
-                "%{} = fsub double {}, {}",
+                "%subtmp{} = fsub double {}, {}",
                 result_register, lhs, rhs
             )),
             OperatorKind::Mul => self.lines.push(format!(
-                "%{} = fmul double {}, {}",
+                "%multmp{} = fmul double {}, {}",
                 result_register, lhs, rhs
             )),
             OperatorKind::Div => self.lines.push(format!(
-                "%{} = fdiv double {}, {}",
+                "%divtmp{} = fdiv double {}, {}",
                 result_register, lhs, rhs
             )),
             OperatorKind::Eq
@@ -176,13 +175,13 @@ impl ModuleGen {
                     _ => unreachable!(),
                 };
                 self.lines.push(format!(
-                    "%{} = fcmp {} double {}, {}",
+                    "%cmptmp{} = fcmp {} double {}, {}",
                     result_register, cond, lhs, rhs
                 ));
                 let cmp_result = result_register;
                 result_register = self.next_counter().to_string();
                 self.lines.push(format!(
-                    "%{} = uitofp i1 %{} to double",
+                    "%booltmp{} = uitofp i1 %{} to double",
                     result_register, cmp_result
                 ));
             }
@@ -195,5 +194,48 @@ impl ModuleGen {
             Operand::Value(value) => format!("{:.6}", value),
             Operand::Register(register) => format!("%{}", register),
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::lexer::Lexer;
+    use crate::parser::Parser;
+
+    fn generate(input: &str) -> String {
+        let mut lexer = Lexer::new(input.to_string());
+        let tokens = lexer.tokenize();
+        let mut parser = Parser::new(tokens);
+        let program = parser.parse().expect("parse failed");
+        let mut codegen = ModuleGen::new();
+        codegen.generate(&program).expect("codegen failed")
+    }
+
+    #[test]
+    fn generate_number_function() {
+        let result = generate("def foo() 42");
+        assert_eq!(
+            result,
+            "define double @foo() {\nret double 42.000000\n}"
+        );
+    }
+
+    #[test]
+    fn generate_binary_add() {
+        let result = generate("def add(x, y) x + y");
+        assert_eq!(
+            result,
+            "define double @add(double %x, double %y) {\n%0 = fadd double %x, %y\nret double %0\n}"
+        );
+    }
+
+    #[test]
+    fn generate_extern_and_call() {
+        let result = generate("extern sin(x); def foo(x) sin(x)");
+        assert_eq!(
+            result,
+            "declare double @sin (double)\ndefine double @foo(double %x) {\n%0 = call double @sin (double %x)\nret double %0\n}"
+        );
     }
 }
