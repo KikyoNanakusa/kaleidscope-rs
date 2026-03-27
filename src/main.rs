@@ -3,6 +3,7 @@ use std::fs::File;
 use crate::lexer::Lexer;
 
 mod ast;
+mod codegen;
 mod lexer;
 mod parser;
 mod token;

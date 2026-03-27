@@ -14,7 +14,7 @@ pub enum TopLevelExpr {
     Eof,
 }
 
-#[derive(PartialEq, Debug)]
+#[derive(Clone, PartialEq, Debug)]
 pub enum Expr {
     Variable(String),
     Binary(BinaryExpr),
@@ -28,14 +28,14 @@ pub struct Prototype {
     pub args: Vec<String>,
 }
 
-#[derive(PartialEq, Debug)]
+#[derive(Clone, PartialEq, Debug)]
 pub struct BinaryExpr {
     pub operator: OperatorKind,
     pub lhs: Box<Expr>,
     pub rhs: Box<Expr>,
 }
 
-#[derive(PartialEq, Debug)]
+#[derive(Clone, PartialEq, Debug)]
 pub struct CallExpr {
     pub callee: String,
     pub args: Vec<Expr>,

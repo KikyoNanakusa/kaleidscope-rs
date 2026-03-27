@@ -320,7 +320,9 @@ mod tests {
         let result = parse_input(";;").expect("parse failed");
         assert_eq!(
             result,
-            Program { top_level_exprs: vec![TopLevelExpr::Semicolon, TopLevelExpr::Semicolon] }
+            Program {
+                top_level_exprs: vec![TopLevelExpr::Semicolon, TopLevelExpr::Semicolon]
+            }
         );
     }
 
@@ -329,17 +331,19 @@ mod tests {
         let result = parse_input("def add(a, b) a + b").expect("parse failed");
         assert_eq!(
             result,
-            Program { top_level_exprs: vec![TopLevelExpr::Definition(Function {
-                prototype: Prototype {
-                    name: "add".to_string(),
-                    args: vec!["a".to_string(), "b".to_string()],
-                },
-                body: Expr::Binary(BinaryExpr {
-                    operator: OperatorKind::Add,
-                    lhs: Box::new(Expr::Variable("a".to_string())),
-                    rhs: Box::new(Expr::Variable("b".to_string())),
-                }),
-            })]}
+            Program {
+                top_level_exprs: vec![TopLevelExpr::Definition(Function {
+                    prototype: Prototype {
+                        name: "add".to_string(),
+                        args: vec!["a".to_string(), "b".to_string()],
+                    },
+                    body: Expr::Binary(BinaryExpr {
+                        operator: OperatorKind::Add,
+                        lhs: Box::new(Expr::Variable("a".to_string())),
+                        rhs: Box::new(Expr::Variable("b".to_string())),
+                    }),
+                })]
+            }
         );
     }
 
@@ -348,17 +352,19 @@ mod tests {
         let result = parse_input("foo(1, 2+3)").expect("parse failed");
         assert_eq!(
             result,
-            Program { top_level_exprs: vec![TopLevelExpr::Expr(Expr::Call(CallExpr {
-                callee: "foo".to_string(),
-                args: vec![
-                    Expr::Number(1.0),
-                    Expr::Binary(BinaryExpr {
-                        operator: OperatorKind::Add,
-                        lhs: Box::new(Expr::Number(2.0)),
-                        rhs: Box::new(Expr::Number(3.0)),
-                    }),
-                ],
-            }))]}
+            Program {
+                top_level_exprs: vec![TopLevelExpr::Expr(Expr::Call(CallExpr {
+                    callee: "foo".to_string(),
+                    args: vec![
+                        Expr::Number(1.0),
+                        Expr::Binary(BinaryExpr {
+                            operator: OperatorKind::Add,
+                            lhs: Box::new(Expr::Number(2.0)),
+                            rhs: Box::new(Expr::Number(3.0)),
+                        }),
+                    ],
+                }))]
+            }
         );
     }
 
@@ -367,15 +373,17 @@ mod tests {
         let result = parse_input("1 + 2 * 3").expect("parse failed");
         assert_eq!(
             result,
-            Program { top_level_exprs: vec![TopLevelExpr::Expr(Expr::Binary(BinaryExpr {
-                operator: OperatorKind::Add,
-                lhs: Box::new(Expr::Number(1.0)),
-                rhs: Box::new(Expr::Binary(BinaryExpr {
-                    operator: OperatorKind::Mul,
-                    lhs: Box::new(Expr::Number(2.0)),
-                    rhs: Box::new(Expr::Number(3.0)),
-                })),
-            }))]} 
+            Program {
+                top_level_exprs: vec![TopLevelExpr::Expr(Expr::Binary(BinaryExpr {
+                    operator: OperatorKind::Add,
+                    lhs: Box::new(Expr::Number(1.0)),
+                    rhs: Box::new(Expr::Binary(BinaryExpr {
+                        operator: OperatorKind::Mul,
+                        lhs: Box::new(Expr::Number(2.0)),
+                        rhs: Box::new(Expr::Number(3.0)),
+                    })),
+                }))]
+            }
         );
     }
 }
